@@ -1,104 +1,181 @@
-# Laptop Price Predictor
+# 💻 Laptop Price Predictor
 
-Predicts a laptop's price from its specs (brand, RAM, CPU, GPU, storage,
-screen, etc.) using a scikit-learn regression pipeline served through a
-Streamlit UI.
+A Machine Learning web application that predicts laptop prices based on laptop specifications.
 
-## What changed from the original version
+Built with **Python, Pandas, NumPy, Scikit-learn, and Streamlit**, this project demonstrates a complete ML workflow from data preprocessing and model training to an interactive prediction interface.
 
-The original repo shipped `pipe.pkl` / `df.pkl` pickled with scikit-learn
-~0.24 and an old pandas. Loading them with any current scikit-learn/pandas
-fails outright:
+## 🚀 Features
 
-```
-ValueError: node array from the pickle has an incompatible dtype...
-ModuleNotFoundError: No module named 'pandas.core.indexes.numeric'
-```
+- Predict laptop prices from hardware specifications
+- Interactive Streamlit web interface
+- Data preprocessing and feature engineering
+- Scikit-learn machine learning pipeline
+- Saved trained model for prediction
+- Separate training and application scripts
+- Jupyter Notebook for experimentation and analysis
 
-This version fixes that and a few other issues:
+## 🛠️ Tech Stack
 
-- **`requirements.txt`** now lists real, installable, pinned packages
-  (`scikit-learn` instead of the deprecated `sklearn` PyPI shim; added
-  missing `pandas`/`numpy`).
-- **`preprocessing.py`** is a new module holding the feature-engineering
-  logic that used to live only inside notebook cells. `train.py` and
-  `app.py` both import it, so training and serving can't drift apart.
-- **Fixed a real bug** in the memory-parsing step: `df["second"].fillna("0",
-  inplace=True)` on a derived Series is a silent no-op under pandas'
-  Copy-on-Write semantics (pandas 2.x+) and used to crash downstream with
-  `TypeError: argument of type 'float' is not iterable`. Replaced with an
-  explicit reassignment.
-- **`train.py`** is a standalone script that regenerates `pipe.pkl` /
-  `df.pkl` from `laptop_data.csv` using whatever library versions you have
-  installed, instead of shipping possibly-stale binary pickles.
-- **`app.py`**: renamed the `type` variable (was shadowing the Python
-  builtin), added error handling around loading the pickles and around
-  prediction, sorted dropdown options, added min/max bounds to the weight
-  input, and documented that the model predicts `log(price)` so the app
-  must `exp()` the result.
-- **`test_pipeline.py`**: a few smoke tests so a future change that breaks
-  training/serving compatibility fails loudly instead of silently.
-- Dropped the Heroku `Procfile`/`setup.sh` — Heroku's free tier that this
-  targeted no longer exists. See "Deploying" below for current options.
+- **Python**
+- **Pandas**
+- **NumPy**
+- **Scikit-learn**
+- **Streamlit**
+- **Jupyter Notebook**
+- **Pickle**
 
-## Project layout
+## 📁 Project Structure
 
-```
-.
-├── laptop_data.csv              # raw dataset (1303 laptops)
-├── preprocessing.py             # shared feature engineering (train + serve)
-├── train.py                     # regenerates pipe.pkl / df.pkl
-├── app.py                       # Streamlit UI
-├── test_pipeline.py             # smoke tests
-├── laptop-price-predictor.ipynb # original exploratory notebook (unchanged,
-│                                 # kept for reference/model-selection history)
-└── requirements.txt
+```text
+laptop_price_predictor/
+│
+├── app.py                         # Streamlit application
+├── preprocessing.py               # Data preprocessing logic
+├── train.py                       # Model training script
+├── test_pipeline.py               # Pipeline testing
+├── laptop-price-predictor.ipynb   # ML experimentation and analysis
+├── laptop_data.csv                # Dataset
+├── pipe.pkl                       # Trained ML pipeline
+├── df.pkl                         # Saved dataframe/reference data
+├── requirements.txt               # Python dependencies
+├── README.md                      # Project documentation
+└── .gitignore                     # Git ignored files
 ```
 
-## Setup & run
+## ⚙️ Installation & Setup
+
+### 1. Clone the repository
 
 ```bash
-python3 -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
+git clone https://github.com/YOUR_USERNAME/laptop-price-predictor.git
+cd laptop-price-predictor
+```
 
+### 2. Create a virtual environment
+
+**Windows:**
+
+```bash
+python -m venv myenv
+myenv\Scripts\activate
+```
+
+**macOS/Linux:**
+
+```bash
+python3 -m venv myenv
+source myenv/bin/activate
+```
+
+### 3. Install dependencies
+
+```bash
 pip install -r requirements.txt
+```
 
-# Train the model and generate pipe.pkl / df.pkl (do this once, or
-# whenever laptop_data.csv or preprocessing.py changes)
-python train.py
+## ▶️ Run the Application
 
-# (Optional) run the smoke tests
-python test_pipeline.py
+Start the Streamlit application:
 
-# Launch the app
+```bash
 streamlit run app.py
 ```
 
-This opens the app at `http://localhost:8501`. Pick a configuration and
-click **Predict price**.
+Then open the local URL shown in the terminal, usually:
 
-## Note on the model
+```text
+http://localhost:8501
+```
 
-- Target variable is `log(Price)`; `app.py` applies `np.exp()` to convert
-  predictions back to currency units.
-- The pipeline is a `ColumnTransformer` (one-hot encoding brand/type/CPU
-  brand/GPU brand/OS) feeding a `RandomForestRegressor` — this was the
-  best-performing model explored in the notebook (R² ≈ 0.887 on a held-out
-  15% test split; also tried Linear/Ridge/Lasso, KNN, Decision Tree, SVR,
-  ExtraTrees, AdaBoost, GradientBoosting, XGBoost, and Voting/Stacking
-  ensembles — see the notebook for the comparison).
-- If you change `preprocessing.py`'s feature engineering, re-run
-  `train.py` before running the app, or predictions will silently use
-  stale features.
+## 🧠 Machine Learning Workflow
 
-## Deploying
+```text
+Laptop Dataset
+      ↓
+Data Cleaning
+      ↓
+Feature Engineering
+      ↓
+Data Preprocessing
+      ↓
+Model Training
+      ↓
+Pipeline Serialization
+      ↓
+Streamlit Application
+      ↓
+Laptop Price Prediction
+```
 
-The original Heroku-based deploy flow (`Procfile` + `setup.sh`) targeted
-a free tier that Heroku no longer offers. Simpler current options:
+The trained machine learning pipeline is stored in `pipe.pkl` and loaded by the Streamlit application.
 
-- **Streamlit Community Cloud**: point it at this repo; it auto-detects
-  `requirements.txt` and runs `app.py`. Just make sure `pipe.pkl`/`df.pkl`
-  are committed (or run `train.py` as a build step).
-- **Render / Railway / Fly.io**: any of these can run
-  `streamlit run app.py --server.port $PORT --server.address 0.0.0.0`
-  directly, no Procfile needed.
+## 📊 Dataset
+
+The project uses a laptop specifications dataset containing hardware and other relevant laptop attributes.
+
+The dataset is used for preprocessing and model training.
+
+## 🔄 Retrain the Model
+
+If you modify the dataset or training code, retrain the model with:
+
+```bash
+python train.py
+```
+
+This regenerates the model artifacts used by the application.
+
+## 🧪 Test the Pipeline
+
+Run the pipeline test with:
+
+```bash
+python test_pipeline.py
+```
+
+## 📦 Dependencies
+
+All required Python packages are listed in:
+
+```text
+requirements.txt
+```
+
+Install them with:
+
+```bash
+pip install -r requirements.txt
+```
+
+## 🔐 Git & Project Hygiene
+
+The repository ignores files that should not be committed, including:
+
+- Virtual environments
+- Python cache files
+- `.env` files
+- IDE configuration
+- OS-generated files
+- Jupyter checkpoints
+
+The dataset and trained model artifacts are intentionally kept because they are required by the current project workflow.
+
+## 🎯 Future Improvements
+
+- Improve prediction accuracy with additional algorithms and hyperparameter tuning
+- Add model evaluation metrics
+- Use a larger and more recent laptop-price dataset
+- Add laptop recommendation functionality
+- Add price comparison features
+- Deploy the Streamlit application publicly
+- Add model versioning
+
+## 👨‍💻 Author
+
+**Shobhit**
+
+A machine learning project built to practice data preprocessing, feature engineering, model training, pipeline creation, and Streamlit application development.
+
+---
+
+⭐ If you found this project useful, consider giving the repository a star!
